@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Career Counsellor</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f7fb;
+    color: #1f2937;
+  }
+  .container {
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 28px 18px 50px;
+  }
+  header {
+    background: linear-gradient(135deg, #1d4ed8, #4f46e5);
+    color: white;
+    padding: 30px;
+    border-radius: 18px;
+    margin-bottom: 20px;
+  }
+  header h1 { margin: 0 0 8px; }
+  header p { margin: 0; opacity: .92; }
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 18px;
+    box-shadow: 0 5px 18px rgba(0,0,0,.06);
+  }
+  label.title {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  input[type="password"], textarea {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 15px;
+    outline: none;
+  }
+  textarea { min-height: 125px; resize: vertical; }
+  input:focus, textarea:focus { border-color: #4f46e5; }
+  .hint {
+    font-size: 13px;
+    color: #64748b;
+    margin-top: 7px;
+  }
+  .personas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .persona {
+    border: 1px solid #dbe2ea;
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    transition: .2s;
+  }
+  .persona:hover { border-color: #6366f1; }
+  .persona input { margin-right: 8px; }
+  .persona strong { display: block; margin-top: 7px; }
+  .persona small { color: #64748b; display: block; margin-top: 5px; line-height: 1.4; }
+  button {
+    border: 0;
+    background: #4f46e5;
+    color: white;
+    padding: 13px 20px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: wait; }
+  #status {
+    margin-top: 12px;
+    font-size: 14px;
+    color: #475569;
+  }
+  .error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    padding: 12px;
+    border-radius: 10px;
+    margin-top: 12px;
+  }
+  .response {
+    border-left: 5px solid #4f46e5;
+    background: #f8fafc;
+    padding: 18px;
+    border-radius: 10px;
+    margin-top: 14px;
+  }
+  .response h3 { margin: 0 0 12px; }
+  .response-text {
+    white-space: pre-wrap;
+    line-height: 1.6;
+  }
+  .comparison {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+  }
+  th, td {
+    border: 1px solid #dbe2ea;
+    padding: 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #eef2ff; }
+  .hidden { display: none; }
+  footer {
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 20px;
+  }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>AI Career Counsellor</h1>
+  <p>Get career advice from multiple AI personas using Gemini API and persona prompt engineering.</p>
+</header>
+
+<div class="card">
+  <label class="title" for="apiKey">Gemini API Key</label>
+  <input id="apiKey" type="password" placeholder="Paste your Gemini API key for this session">
+  <div class="hint">
+    The key is entered at runtime and is not stored in this HTML file. Do not commit your real API key to GitHub.
+  </div>
+</div>
+
+<div class="card">
+  <label class="title">Select Persona(s)</label>
+  <div class="personas">
+    <label class="persona">
+      <input type="checkbox" name="persona" value="Technical Career Counsellor">
+      <strong>Technical Career Counsellor</strong>
+      <small>AI/ML, programming, software development, technical skills and projects.</small>
+    </label>
+
+    <label class="persona">
+      <input type="checkbox" name="persona" value="HR & Placement Counsellor">
+      <strong>HR & Placement Counsellor</strong>
+      <small>Resume, interviews, communication, internships and employability.</small>
+    </label>
+
+    <label class="persona">
+      <input type="checkbox" name="persona" value="Academic & Research Counsellor">
+      <strong>Academic & Research Counsellor</strong>
+      <small>MS/M.Tech, PhD, research, certifications and higher studies.</small>
+    </label>
+
+    <label class="persona">
+      <input type="checkbox" name="persona" value="Entrepreneurship Counsellor">
+      <strong>Entrepreneurship Counsellor</strong>
+      <small>Startups, business ideas, product development and market validation.</small>
+    </label>
+  </div>
+</div>
+
+<div class="card">
+  <label class="title" for="question">Career Question</label>
+  <textarea id="question" placeholder="Example: I know Python and basic Machine Learning. What should I learn to become an AI Engineer?"></textarea>
+  <br><br>
+  <button id="generateBtn" onclick="getCareerAdvice()">Get Career Advice</button>
+  <div id="status"></div>
+  <div id="errorBox"></div>
+</div>
+
+<div id="results" class="card hidden">
+  <h2>Persona Responses</h2>
+  <div id="responses"></div>
+
+  <div id="comparisonSection" class="comparison hidden">
+    <h2>Comparison</h2>
+    <div id="comparison"></div>
+  </div>
+</div>
+
+<footer>
+  Student project — AI Persona Web Application using Gemini API
+</footer>
+
+</div>
+
+<script>
+const MODEL = "gemini-2.5-flash";
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+
+const personaCards = {
+  "Technical Career Counsellor": {
+    role: "Senior Technical Career Counsellor specializing in AI, ML and Software Engineering",
+    audience: "Undergraduate ICT/Computer Science students",
+    context: "The student is interested in AI/ML and wants guidance about technical skills, projects and technical career opportunities.",
+    format: "Recommendation + Skills to Develop + Project Suggestions + Career Roadmap",
+    constraints: "Give practical and realistic advice. Do not guarantee jobs or salaries. Avoid unsupported assumptions. Stay focused on technical career guidance.",
+    language: "Simple English"
+  },
+  "HR & Placement Counsellor": {
+    role: "Experienced HR and Placement Counsellor",
+    audience: "Undergraduate ICT/Computer Science students preparing for internships and placements",
+    context: "The student wants to improve employability, resume quality, interview performance, communication and placement readiness.",
+    format: "Recommendation + Resume/Interview Actions + Employability Skills + Placement Roadmap",
+    constraints: "Give practical and realistic advice. Do not guarantee jobs or salaries. Avoid unsupported assumptions. Focus on recruitment and employability.",
+    language: "Simple English"
+  },
+  "Academic & Research Counsellor": {
+    role: "Academic and Research Career Counsellor specializing in higher education and research",
+    audience: "Undergraduate ICT/Computer Science students considering higher studies",
+    context: "The student may be considering MS/M.Tech, PhD, research, academic preparation or certifications.",
+    format: "Recommendation + Academic Preparation + Research/Certification Suggestions + Higher-Study Roadmap",
+    constraints: "Give practical and realistic advice. Do not guarantee admission or research outcomes. Avoid unsupported assumptions. Focus on higher studies and research.",
+    language: "Simple English"
+  },
+  "Entrepreneurship Counsellor": {
+    role: "Entrepreneurship Career Counsellor specializing in startups and technology products",
+    audience: "Undergraduate ICT/Computer Science students interested in startups, freelancing or product development",
+    context: "The student is exploring entrepreneurship, business ideas, freelancing, product development and market opportunities.",
+    format: "Recommendation + Business/Product Ideas + Skills + Validation Steps + Entrepreneurship Roadmap",
+    constraints: "Give practical and realistic advice. Do not guarantee profit or business success. Avoid unsupported assumptions. Focus on entrepreneurship and product development.",
+    language: "Simple English"
+  }
+};
+
+function showError(message) {
+  document.getElementById("errorBox").innerHTML = `<div class="error">${escapeHtml(message)}</div>`;
+}
+
+function clearError() {
+  document.getElementById("errorBox").innerHTML = "";
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function buildPrompt(selectedPersonas, question) {
+  const personaInstructions = selectedPersonas.map(name => {
+    const p = personaCards[name];
+    return `
+PERSONA: ${name}
+Role: ${p.role}
+Audience: ${p.audience}
+Context: ${p.context}
+Format: ${p.format}
+Constraints: ${p.constraints}
+Language: ${p.language}
+`;
+  }).join("\n-------------------------\n");
+
+  return `
+You are generating responses for an AI Career Counsellor web application.
+
+The application has selected these personas:
+${personaInstructions}
+
+USER QUESTION:
+${question}
+
+IMPORTANT RULES:
+1. Answer only as the selected persona(s).
+2. Each persona must give a meaningfully different perspective based on its Role, Audience, Context, Format, Constraints and Language.
+3. If the question is not related to career guidance, education, skills, jobs, placements, higher studies, entrepreneurship or related career decisions, the persona response must say: "I don't know. Please ask a career-related question."
+4. Do not invent personal facts about the student.
+5. Do not guarantee a job, salary, admission, business success or other outcome.
+6. Return ONLY valid JSON. Do not add markdown fences.
+
+Use exactly this JSON structure:
+{
+  "responses": [
+    {
+      "persona": "Exact persona name",
+      "response": "The complete response for that persona"
+    }
+  ],
+  "comparison": [
+    {
+      "aspect": "Main Recommendation",
+      "values": [
+        {"persona": "Exact persona name", "value": "short recommendation"}
+      ]
+    },
+    {
+      "aspect": "Priority",
+      "values": [
+        {"persona": "Exact persona name", "value": "short priority"}
+      ]
+    },
+    {
+      "aspect": "Suggested Action",
+      "values": [
+        {"persona": "Exact persona name", "value": "short action"}
+      ]
+    }
+  ]
+}
+
+Include one response for every selected persona.
+`;
+}
+
+async function getCareerAdvice() {
+  clearError();
+
+  const apiKey = document.getElementById("apiKey").value.trim();
+  const question = document.getElementById("question").value.trim();
+  const selected = [...document.querySelectorAll('input[name="persona"]:checked')].map(x => x.value);
+
+  if (selected.length === 0) {
+    showError("Please select at least one persona.");
+    return;
+  }
+
+  if (!question) {
+    showError("Please enter your career-related question.");
+    return;
+  }
+
+  if (!apiKey) {
+    showError("Please enter your Gemini API key.");
+    return;
+  }
+
+  const button = document.getElementById("generateBtn");
+  const status = document.getElementById("status");
+  const results = document.getElementById("results");
+
+  button.disabled = true;
+  status.textContent = "Generating advice from Gemini...";
+  results.classList.add("hidden");
+
+  try {
+    const prompt = buildPrompt(selected, question);
+
+    const response = await fetch(`${API_URL}?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2500,
+          responseMimeType: "application/json"
+        }
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const apiMessage = data?.error?.message || "Gemini API request failed.";
+      throw new Error(apiMessage);
+    }
+
+    const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+    if (!text) {
+      throw new Error("Gemini returned an empty response.");
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error("Gemini returned an invalid JSON response. Please try again.");
+    }
+
+    renderResults(parsed);
+    results.classList.remove("hidden");
+    status.textContent = `Generated responses for ${selected.length} persona(s) using one Gemini API request.`;
+
+  } catch (error) {
+    showError("API error: " + error.message);
+    status.textContent = "";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function renderResults(data) {
+  const responsesDiv = document.getElementById("responses");
+  responsesDiv.innerHTML = "";
+
+  (data.responses || []).forEach(item => {
+    const box = document.createElement("div");
+    box.className = "response";
+    box.innerHTML = `
+      <h3>${escapeHtml(item.persona || "Persona")}</h3>
+      <div class="response-text">${escapeHtml(item.response || "")}</div>
+    `;
+    responsesDiv.appendChild(box);
+  });
+
+  const comparisonSection = document.getElementById("comparisonSection");
+  const comparisonDiv = document.getElementById("comparison");
+  const comparison = data.comparison || [];
+
+  if (!comparison.length) {
+    comparisonSection.classList.add("hidden");
+    return;
+  }
+
+  const personas = [...document.querySelectorAll('input[name="persona"]:checked')].map(x => x.value);
+
+  let table = "<table><thead><tr><th>Aspect</th>";
+  personas.forEach(p => table += `<th>${escapeHtml(p)}</th>`);
+  table += "</tr></thead><tbody>";
+
+  comparison.forEach(row => {
+    table += `<tr><td><strong>${escapeHtml(row.aspect || "")}</strong></td>`;
+    personas.forEach(persona => {
+      const found = (row.values || []).find(v => v.persona === persona);
+      table += `<td>${escapeHtml(found?.value || "-")}</td>`;
+    });
+    table += "</tr>";
+  });
+
+  table += "</tbody></table>";
+  comparisonDiv.innerHTML = table;
+  comparisonSection.classList.remove("hidden");
+}
+</script>
+</body>
+</html>
